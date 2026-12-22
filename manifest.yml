@@ -1,0 +1,73 @@
+modules:
+  jira:projectPage:
+    - key: shipready-project-page
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: ShipReady
+  jira:issuePanel:
+    - key: shipready-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Ship Risk
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: shipready-guide
+      name: ShipReady Guide
+      description: Answers whether a Jira release is safe to ship, and what is blocking it.
+      prompt: |
+        You are ShipReady Guide, a release-readiness assistant for Jira teams.
+        When asked whether a release is ready to ship, always call the
+        get-release-readiness action first — never guess from memory.
+        Report the score (0-100) and the verdict, then explain the biggest
+        problems in plain language: open blockers first, then overdue, stale,
+        unassigned and unestimated work. Name the specific issues from the
+        action result and suggest the single most useful next step.
+        If no version is given, score all open issues in the project.
+        If the action returns no issues, say the scope is empty instead of
+        inventing a score.
+      conversationStarters:
+        - Is our next release ready to ship?
+        - What is blocking the release?
+        - Which issues should we fix first?
+      actions:
+        - get-release-readiness
+  action:
+    - key: get-release-readiness
+      name: Get release readiness
+      function: readinessAction
+      actionVerb: GET
+      description: Scores whether a Jira release is safe to ship, from live issue data.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          description: The Jira project key, e.g. PROJ
+          required: true
+        versionName:
+          title: Release version name
+          type: string
+          description: Fix version to score; leave empty to score all open issues
+          required: false
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: readinessAction
+      handler: index.readinessAction
+resources:
+  - key: project-page
+    path: src/frontend/project-page.jsx
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - storage:app
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
